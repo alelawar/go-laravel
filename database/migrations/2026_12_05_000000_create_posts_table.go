@@ -11,7 +11,7 @@ func createPostsTable(ctx context.Context) error {
 		table.ID()
 		table.String("title")
 		table.Text("body")
-		table.Text("category")
+		table.ForeignID("category_id").Constrained().CascadeOnDelete()
 		table.Timestamps()
 	})
 }

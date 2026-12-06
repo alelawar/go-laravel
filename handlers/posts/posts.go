@@ -11,21 +11,21 @@ import (
 )
 
 type PostInput struct {
-	Title    string `json:"title"`
-	Body     string `json:"body"`
-	Category string `json:"category"`
+	Title      string `json:"title"`
+	Body       string `json:"body"`
+	CategoryID int64  `json:"category_id"`
 }
 
 func (f *PostInput) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Title, rule.Required, rule.Max(255)),
 		rule.Field(&f.Body, rule.Required),
-		rule.Field(&f.Category, rule.Required),
+		rule.Field(&f.CategoryID, rule.Required, model.Exists[models.Category]()),
 	)
 }
 
 func Index(r *web.Request) *web.Response {
-	posts, err := model.Query[models.Post]().Latest("created_at").Get(r)
+	posts, err := model.Query[models.Post]().With("category").Latest("created_at").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -34,7 +34,11 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Create(r *web.Request) *web.Response {
-	return inertia.Render("Posts/Create")
+	categories, err := model.Query[models.Category]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Posts/Create", inertia.Props{"categories": categories})
 }
 
 func Store(r *web.Request) *web.Response {
@@ -43,7 +47,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	post := models.Post{Title: form.Title, Body: form.Body, Category: form.Category}
+	post := models.Post{Title: form.Title, Body: form.Body, CategoryID: form.CategoryID}
 	if err := model.Create(r, &post); err != nil {
 		return web.Fail(err)
 	}
@@ -52,7 +56,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	post, err := model.FromRoute[models.Post](r, "post")
+	post, err := model.Query[models.Post]().With("category").FromRoute(r, "post")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -66,7 +70,12 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Posts/Edit", inertia.Props{"post": post})
+	categories, err := model.Query[models.Category]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Posts/Edit", inertia.Props{"post": post, "categories": categories})
 }
 
 func Update(r *web.Request) *web.Response {
@@ -82,7 +91,7 @@ func Update(r *web.Request) *web.Response {
 
 	post.Title = form.Title
 	post.Body = form.Body
-	post.Category = form.Category
+	post.CategoryID = form.CategoryID
 	if err := model.Save(r, &post); err != nil {
 		return web.Fail(err)
 	}

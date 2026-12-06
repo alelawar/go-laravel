@@ -8,8 +8,7 @@ import (
 
 var Post = factory.New(func(fake *factory.Faker) models.Post {
 	return models.Post{
-		Title:    fake.Sentence(),
-		Body:     fake.Paragraph(),
-		Category: fake.Sentence(),
+		Title: fake.Sentence(),
+		Body:  fake.Paragraph(),
 	}
-})
+}).For("category", Category)

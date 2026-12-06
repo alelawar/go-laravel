@@ -26,7 +26,12 @@ func database(ctx context.Context) error {
 }
 
 func posts(ctx context.Context) error {
-	_, err := factories.Post.CreateMany(ctx, 5)
+	catrgories, err := factories.Category.CreateMany(ctx, 3)
+	if err != nil {
+		return err
+	}
+
+	_, err = factories.Post.Recycle(catrgories).CreateMany(ctx, 5)
 
 	return err
 }
